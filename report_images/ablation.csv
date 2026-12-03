@@ -1,0 +1,7 @@
+﻿step,FP,FN,precision,recall,f1,false_alarm_events
+1. Baseline (frame-by-frame),48,32,0.7778,0.84,0.8077,16
+2. + Tracking (keep last state per worker),135,1,0.5958,0.995,0.7453,14
+3. + Majority vote (15 frames),78,2,0.7174,0.99,0.8319,3
+4. + Hysteresis (0.7 / 0.3),10,5,0.9512,0.975,0.963,1
+5. + Confidence weighting,10,5,0.9512,0.975,0.963,1
+6. + New-track check (1 s) = final,0,5,1.0,0.975,0.9873,0
