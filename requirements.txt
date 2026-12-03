@@ -1,0 +1,7 @@
+ultralytics>=8.0
+lap
+opencv-python
+numpy
+matplotlib
+pyyaml
+pillow
