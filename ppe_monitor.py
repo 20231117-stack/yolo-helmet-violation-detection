@@ -23,6 +23,7 @@ Quit the window with q / Esc, or press Ctrl+C in the terminal (results are still
 import argparse
 import csv
 import json
+import sys
 import time
 from collections import defaultdict, deque
 from pathlib import Path
@@ -99,6 +100,8 @@ def parse_args():
                    help="a new worker must be tracked this long before any decision")
     p.add_argument("--max-frames", type=int, default=0, help="stop after N frames (0 = whole video)")
     p.add_argument("--lang", choices=["ko", "en"], default="ko", help="screen language")
+    p.add_argument("--scene-cut", type=float, default=0.4,
+                   help="colour-histogram change that counts as a scene cut (0 = off)")
     p.add_argument("--risk-seconds", type=float, default=3.0, help="no-helmet duration that raises risk to HIGH")
     return p.parse_args()
 
@@ -111,6 +114,24 @@ def make_tracker_cfg(out_dir, track_buffer):
     with open(path, "w", encoding="utf-8") as fp:
         yaml.safe_dump(cfg, fp)
     return str(path)
+
+
+def frame_signature(frame):
+    """Small hue/saturation histogram used to compare consecutive frames."""
+    hsv = cv2.cvtColor(cv2.resize(frame, (160, 90)), cv2.COLOR_BGR2HSV)
+    h = cv2.calcHist([hsv], [0, 1], None, [32, 32], [0, 180, 0, 256])
+    return cv2.normalize(h, h)
+
+
+def reset_tracker(model, next_id):
+    """Forget every track after a scene cut, but keep numbering IDs from next_id (no ID reuse)."""
+    for trk in getattr(getattr(model, "predictor", None), "trackers", None) or []:
+        trk.reset()
+        if hasattr(trk, "_ids"):  # ultralytics >= 8.4
+            trk._ids = iter(range(next_id, sys.maxsize))
+        else:  # older versions keep a class-level counter
+            from ultralytics.trackers.basetrack import BaseTrack
+            BaseTrack._count = next_id - 1
 
 
 def class_id(names, wanted):
@@ -629,6 +650,8 @@ def main():
     f = 0
     fw, fh = src_w * shrink, src_h * shrink
     sc = args.scale or min(1280 / fw, 720 / fh)  # auto: fit the video area into 1280x720
+    prev_sig, scene_cuts, max_tid, last_cut = None, 0, 0, -10**9
+    grace = int(0.5 * fps)  # frames: one cut is counted once; people seen right after a cut skip the 1 s check
 
     try:
         while True:
@@ -638,6 +661,21 @@ def main():
             if shrink < 1.0:
                 frame = cv2.resize(frame, None, fx=shrink, fy=shrink, interpolation=cv2.INTER_AREA)
             now = f / fps
+
+            # scene cut (edited video): a continuous CCTV stream never changes this much between frames
+            sig = frame_signature(frame)
+            if args.scene_cut and prev_sig is not None and f - last_cut > grace and \
+                    cv2.compareHist(prev_sig, sig, cv2.HISTCMP_BHATTACHARYYA) > args.scene_cut:
+                scene_cuts += 1
+                last_cut = f
+                reset_tracker(model, max_tid + 1)
+                voter.history.clear()
+                voter.state.clear()
+                voter.age.clear()
+                prev_state.clear()
+                for tid in list(active):
+                    active.pop(tid)["end"] = last_seen[tid]
+            prev_sig = sig
 
             t0 = time.perf_counter()
             r = model.track(frame, persist=True, tracker=tracker_cfg, conf=args.conf, verbose=False)[0]
@@ -652,6 +690,7 @@ def main():
                 for b, c, cc, tid in zip(xyxy, cls, cf, ids):
                     if c == PERSON and tid is not None:
                         persons.append((b, int(tid)))
+                        max_tid = max(max_tid, int(tid))
                     elif c == HAT:
                         helmets.append((b, cc, ON))
                     elif c == NOHAT:
@@ -659,6 +698,8 @@ def main():
 
             base_people, imp_people, new_events = [], [], []
             for box, tid in persons:
+                if tid not in voter.age and f - last_cut <= grace:
+                    voter.age[tid] = min_age - 1  # appeared with a new scene, not out of nowhere
                 raw, conf = judge_frame(box, helmets, args.head_ratio)
                 state, share = voter.update(tid, raw, conf)
                 raw_conf_by_id[tid].append((raw, conf))
@@ -758,13 +799,15 @@ def main():
     summary = {"video": str(args.video), "frames": f, "workers_tracked": len(raw_by_id)}
     summary.update(evaluate(raw_by_id, stable_by_id, fps))
     summary["violation_events"] = len(events)
+    summary["scene_cuts"] = scene_cuts
     summary["speed"] = {
         "detect_track_ms_per_frame": round(1000 * det_t / max(f, 1), 1),
         "voting_ms_per_frame": round(1000 * vote_t / max(f, 1), 3),
         "fps": round(f / max(det_t + vote_t, 1e-6), 1),
     }
     summary["params"] = {k: getattr(args, k) for k in
-                         ("conf", "window", "min_votes", "viol_ratio", "ok_ratio", "head_ratio", "track_buffer", "min_track_sec")}
+                         ("conf", "window", "min_votes", "viol_ratio", "ok_ratio", "head_ratio", "track_buffer",
+                          "min_track_sec", "scene_cut")}
     summary["window_sweep"] = sweep_windows(raw_conf_by_id, fps, args, out_dir, name)
     with open(out_dir / f"summary_{name}.json", "w", encoding="utf-8") as fp:
         json.dump(summary, fp, indent=2, ensure_ascii=False)
@@ -778,6 +821,8 @@ def main():
     print(f"{'short alarms (<0.5 s)':28}{b['short_alarms_under_0.5s']:>10}{i['short_alarms_under_0.5s']:>10}")
     print(f"avg confirm delay: {i['avg_confirm_delay_s']} s   |   speed: {summary['speed']['fps']} FPS "
           f"(voting adds {summary['speed']['voting_ms_per_frame']} ms/frame)")
+    if scene_cuts:
+        print(f"Scene cuts detected: {scene_cuts} (tracking was reset at each cut)")
     print(f"Results saved in: {out_dir.resolve()}")
 
 
