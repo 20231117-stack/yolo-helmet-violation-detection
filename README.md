@@ -20,6 +20,7 @@ YOLOv8 PPE 탐지 모델은 **프레임마다 독립적으로** 판정하기 때
 | 사람과 안전모 연결 | 없음 | Person 박스 상단 머리 영역 안의 Hardhat / NO-Hardhat만 인정 |
 | 순간 오판 처리 | 그대로 경고 | 최근 15프레임 **신뢰도 가중 다수결** + 히스테리시스 |
 | 새로 나타난 대상 | 즉시 판정 | **1초 이상 추적된 뒤** 판정 (사람으로 잘못 잡힌 물체 제거) |
+| 장면 전환 (편집 영상) | 처리 없음 | 프레임 간 색 분포가 급변하면 **추적과 투표 기록 초기화** |
 | 위반 기록 | 없음 | 위반 이벤트(ID, 시작, 종료, 지속시간) CSV와 증거 사진 자동 저장 |
 | 화면 | 박스만 표시 | 작업자별 카드(사진, 탐지 신뢰도, 판정 확신도, 위험도), 현장 위험도 |
 
@@ -64,7 +65,7 @@ YOLOv8 PPE 탐지 모델은 **프레임마다 독립적으로** 판정하기 때
 |---|---|
 | `site_rooftop_crew.mp4` | 전원 착용 |
 | `site_workers_walking.mp4` | 전원 착용 |
-| `hq_ppe1.mp4` | 6.0초부터 안전모 벗음 (벗는 동작 중인 5.6~6.0초는 제외) |
+| `eval_videos/hq_ppe1.mp4` | 6.0초부터 안전모 벗음 (벗는 동작 중인 5.6~6.0초는 제외) |
 
 ### Ablation: 기능을 하나씩 추가했을 때의 변화
 
@@ -84,6 +85,20 @@ YOLOv8 PPE 탐지 모델은 **프레임마다 독립적으로** 판정하기 때
 - **신뢰도 가중**은 이번 평가 영상에서는 추가 효과가 없었습니다. 탐지 신뢰도가 비슷한 장면이 대부분이기 때문으로 보입니다.
 - **신규 트랙 확인**은 배관 등 물체가 순간적으로 사람으로 잡혀 생긴 마지막 오탐을 제거했습니다.
 
+### 편집 영상(장면 전환) 대응: 실패 발견 → 원인 분석 → 해결
+
+광고 영상 `hardhat.mp4`(장면 전환 약 40회)로 추가 실험한 결과, 처음에는 개선 방식이 오히려 나빠졌습니다.
+
+| hardhat.mp4 (정답: 3.6~10.1초 미착용, 이후 착용) | FP | FN | F1 | 오경보 |
+|---|---|---|---|---|
+| 기존 (프레임 단위) | 5 | 61 | 0.802 | 2 |
+| 개선 (장면 전환 처리 전) | 38 | 82 | 0.653 | 0 |
+| **개선 (장면 전환 처리 후)** | **0** | 65 | **0.800** | **0** |
+
+- **원인:** 장면이 바뀌어도 추적기가 다른 사람에게 같은 ID를 이어 붙여, 이전 장면의 "미착용" 판정이 남았습니다(FP 증가). 또 장면마다 새 ID에 1초 확인이 걸려 위반을 놓쳤습니다(FN 증가).
+- **해결:** 연속 프레임의 색 분포(HSV 히스토그램, Bhattacharyya 거리)가 0.4를 넘으면 장면 전환으로 보고 추적과 투표 기록을 초기화합니다. 한 전환은 0.5초 안에 한 번만 세고, 전환 직후 등장한 사람은 1초 확인을 면제합니다.
+- **기준값 0.4의 근거:** 끊김 없는 CCTV 영상 5개에서 프레임 간 거리는 최대 0.15였고, 광고의 장면 전환은 0.4~0.72였습니다. 따라서 일반 영상에서는 전환이 잘못 감지되지 않으며, 위 3개 평가 영상의 결과(F1 0.987)도 그대로입니다.
+
 ### 투표 창 크기 실험
 
 ![sweep](report_images/window_sweep_site_rooftop_crew.png)
@@ -98,10 +113,13 @@ python run_demo.py
 
 # 직접 실행
 python ppe_monitor.py --show                                   # 기본 영상 (site_rooftop_crew.mp4)
-python ppe_monitor.py --video source_files/hq_ppe1.mp4 --show  # 다른 영상
+python ppe_monitor.py --video source_files/hardhat.mp4 --show  # 다른 영상
 python ppe_monitor.py --video 0 --show                         # 웹캠
 
-# 정량 평가 (혼동행렬, Accuracy, Precision, Recall, F1)
+# 정량 평가 (혼동행렬, Accuracy, Precision, Recall, F1, Ablation)
+python ppe_monitor.py --video source_files/site_rooftop_crew.mp4
+python ppe_monitor.py --video source_files/site_workers_walking.mp4
+python ppe_monitor.py --video eval_videos/hq_ppe1.mp4
 python evaluate_metrics.py
 ```
 
@@ -121,11 +139,12 @@ python evaluate_metrics.py
 - 사람이 촘촘히 겹쳐 있으면 옆 사람의 안전모가 연결될 수 있습니다 (머리 영역 기반 연결의 한계).
 - 야구모자나 후드를 안전모로 인식하는 등 YOLO 모델 자체의 오인식은 투표로 해결할 수 없습니다.
 - 다수결 때문에 실제 위반 경고가 약 0.2초 늦게 뜹니다.
+- 장면 전환이 매우 잦은 편집 영상에서는 장면마다 판정을 다시 모아야 해서 기존 방식보다 나아지지 않습니다 (F1 0.80 수준). 본 방법은 끊김 없는 CCTV 영상에 맞춰 설계되었습니다.
 - 평가 영상이 3개이므로, 더 많은 현장 영상으로 검증하는 것이 필요합니다.
-- 장면이 자주 바뀌는 편집 영상(예: `hardhat.mp4` 광고)에서는 추적기가 장면이 바뀐 뒤에도 ID를 다른 사람에게 이어 붙여, 이전 판정이 남거나 새 ID마다 확인 시간이 생겨 오히려 성능이 떨어졌습니다 (F1 0.802 → 0.653). 본 방법은 끊김 없는 CCTV 영상을 전제로 하며, 향후 장면 전환을 감지해 추적을 초기화하는 기능이 필요합니다.
 
 ## 테스트 영상 출처
 
 - `site_rooftop_crew.mp4`: [Uze1ess/PPE_compliance](https://github.com/Uze1ess/PPE_compliance)의 테스트 영상을 960×540으로 변환
 - `site_workers_walking.mp4`: [RUI-LIU7/Helmet_Detection](https://github.com/RUI-LIU7/Helmet_Detection)의 테스트 영상
-- `hq_ppe1.mp4`: [its-kind-of/PPE-Detection-YOLO](https://github.com/its-kind-of/PPE-Detection-YOLO)의 `ppe1.mp4`를 960×540으로 변환
+- `hardhat.mp4`: 원본 저장소([snehilsanyal/Construction-Site-Safety-PPE-Detection](https://github.com/snehilsanyal/Construction-Site-Safety-PPE-Detection))의 테스트 영상
+- `eval_videos/hq_ppe1.mp4`: [its-kind-of/PPE-Detection-YOLO](https://github.com/its-kind-of/PPE-Detection-YOLO)의 `ppe1.mp4`를 960×540으로 변환
