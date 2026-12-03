@@ -1,0 +1,9 @@
+﻿video,method,samples,TP,FP,FN,TN,accuracy,precision,recall,f1,false_positive_rate,false_alarm_events,true_alarm_events
+site_rooftop_crew,baseline,3104,0,14,0,3090,0.9955,0.0,N/A,N/A,0.0045,10,0
+site_rooftop_crew,improved,3104,0,0,0,3104,1.0,N/A,N/A,N/A,0.0,0,0
+site_workers_walking,baseline,2012,0,34,0,1978,0.9831,0.0,N/A,N/A,0.0169,6,0
+site_workers_walking,improved,2012,0,0,0,2012,1.0,N/A,N/A,N/A,0.0,0,0
+hq_ppe1,baseline,368,168,0,32,168,0.913,1.0,0.84,0.913,0.0,0,3
+hq_ppe1,improved,368,195,0,5,168,0.9864,1.0,0.975,0.9873,0.0,0,1
+ALL,baseline,5484,168,48,32,5236,0.9854,0.7778,0.84,0.8077,0.0091,16,3
+ALL,improved,5484,195,0,5,5284,0.9991,1.0,0.975,0.9873,0.0,0,1
