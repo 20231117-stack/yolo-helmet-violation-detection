@@ -173,17 +173,7 @@ python evaluate_metrics.py
 | `models/best.pt` | 원본 YOLOv8n 모델 (변경 없음) |
 | `assets/`, `data/`, `results/`, `output/` | 원본 프로젝트 자료 (변경 없음) |
 
-## 6. 한계 및 향후 개선
-
-- 후드나 일반 모자를 안전모로 지속적으로 오인하는 문제는 다수결만으로 해결하기 어렵다.
-- 작업자가 밀집된 상황에서는 다른 사람의 안전모가 잘못 연결될 수 있다.
-- 여러 프레임을 확인하기 때문에 실제 미착용 경고가 약 0.17초 늦어질 수 있다.
-- 장면 전환이 잦은 영상에서는 성능 개선 효과가 제한적이다.
-- 평가 영상이 3개이므로 더 다양한 환경에서 검증이 필요하다.
-
-이번 프로젝트에서는 기존 탐지 모델을 변경하지 않고 추적과 시간적 판정 방식을 추가하여 순간적인 오경보를 줄이고자 하였다. 실제 실험을 통해 각 기능의 효과와 한계를 함께 확인하였다.
-
-## 7. 테스트 영상 출처
+## 6. 테스트 영상 출처
 
 - `site_rooftop_crew.mp4`: [Uze1ess/PPE_compliance](https://github.com/Uze1ess/PPE_compliance)
 - `site_workers_walking.mp4`: [RUI-LIU7/Helmet_Detection](https://github.com/RUI-LIU7/Helmet_Detection)
