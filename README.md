@@ -108,7 +108,7 @@ YOLOv8 PPE 탐지 모델은 **프레임마다 독립적으로** 판정하기 때
 ```bash
 pip install -r requirements.txt
 
-# 파일 이름만 입력하면 분석, 결과 저장, 결과 폴더 열기까지 자동 진행
+# 파일 이름만 입력하면 분석, 결과 저장, 결과 요약 출력까지 자동 진행
 python run_demo.py
 
 # 직접 실행
