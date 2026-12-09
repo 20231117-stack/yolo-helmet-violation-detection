@@ -86,8 +86,13 @@ YOLOv8 + 다중 객체 추적(MOT) + 시간적 다수결
 
 원본 데이터는 저장소에 포함하지 않았다. 실행 전에 아래 파일을 받아 같은 위치에 둔다.
 
-- `models/best.pt`: [원본 저장소](https://github.com/snehilsanyal/Construction-Site-Safety-PPE-Detection)의 `models` 폴더
-- `source_files/`, `eval_videos/` 영상: 아래 "테스트 영상 출처"의 각 저장소
+## 4. 실행 준비
+
+학습된 모델(`models/best.pt`)은 [원본 저장소](...)의 모델을 그대로 포함하였다. 테스트 영상은 ... 바로 실행할 수 있다.
+
+## 5. 실행 방법
+
+학습된 모델(`models/best.pt`)은 [원본 저장소](https://github.com/snehilsanyal/Construction-Site-Safety-PPE-Detection)의 모델을 그대로 포함하였다. 테스트 영상은 저장소에 포함하지 않았으므로, 아래 "테스트 영상 출처"의 각 저장소에서 받아 `source_files/`와 `eval_videos/`에 넣는다. 웹캠(`--video 0`)으로는 영상 없이 바로 실행할 수 있다.
 
 ## 5. 실행 방법
 
