@@ -3,3 +3,10 @@ __pycache__/
 results_monitor/
 results_eval/
 demo_videos/
+assets/
+data/
+models/
+output/
+results/
+source_files/
+eval_videos/

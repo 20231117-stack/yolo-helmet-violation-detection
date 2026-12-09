@@ -82,7 +82,14 @@ YOLOv8 + 다중 객체 추적(MOT) + 시간적 다수결
 
 장면 전환 실험, 투표 창 크기 실험, 한계 분석 등 자세한 내용은 보고서에 정리하였다.
 
-## 4. 실행 방법
+## 4. 실행 준비
+
+원본 데이터는 저장소에 포함하지 않았다. 실행 전에 아래 파일을 받아 같은 위치에 둔다.
+
+- `models/best.pt`: [원본 저장소](https://github.com/snehilsanyal/Construction-Site-Safety-PPE-Detection)의 `models` 폴더
+- `source_files/`, `eval_videos/` 영상: 아래 "테스트 영상 출처"의 각 저장소
+
+## 5. 실행 방법
 
 필요한 라이브러리를 설치한다.
 
@@ -115,21 +122,17 @@ python evaluate_metrics.py
 
 결과 영상과 기록은 `results_monitor/`, 평가 결과와 그래프는 `results_eval/`에 저장된다.
 
-## 5. 파일 구성
+## 6. 파일 구성
 
 | 파일 / 폴더 | 역할 |
 |---|---|
-| `ppe_monitor.py` | 객체 추적, 다수결, 장면 전환, 모니터링 및 기록 (추가) |
-| `run_demo.py` | 영상 선택 및 자동 실행 (추가) |
-| `evaluate_metrics.py` | 성능 평가, 혼동행렬, Ablation 실험 (추가) |
-| `requirements.txt` | 필요한 라이브러리 목록 (추가) |
-| `source_files/` | 시연 영상 |
-| `eval_videos/` | 정답 기반 평가 전용 영상 (추가) |
-| `report_images/` | 개선 전후 비교 화면, 평가 그래프 (추가) |
-| `models/best.pt` | 원본 YOLOv8n 모델 (변경 없음) |
-| `assets/`, `data/`, `results/`, `output/` | 원본 프로젝트 자료 (변경 없음) |
+| `ppe_monitor.py` | 객체 추적, 다수결, 장면 전환, 모니터링 및 기록 |
+| `run_demo.py` | 영상 선택 및 자동 실행 |
+| `evaluate_metrics.py` | 성능 평가, 혼동행렬, Ablation 실험 |
+| `requirements.txt` | 필요한 라이브러리 목록 |
+| `report_images/` | 개선 전후 비교 화면, 평가 그래프 |
 
-## 6. 테스트 영상 출처
+## 7. 테스트 영상 출처
 
 - `site_rooftop_crew.mp4`: [Uze1ess/PPE_compliance](https://github.com/Uze1ess/PPE_compliance)
 - `site_workers_walking.mp4`: [RUI-LIU7/Helmet_Detection](https://github.com/RUI-LIU7/Helmet_Detection)
