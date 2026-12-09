@@ -84,14 +84,6 @@ YOLOv8 + 다중 객체 추적(MOT) + 시간적 다수결
 
 ## 4. 실행 준비
 
-원본 데이터는 저장소에 포함하지 않았다. 실행 전에 아래 파일을 받아 같은 위치에 둔다.
-
-## 4. 실행 준비
-
-학습된 모델(`models/best.pt`)은 [원본 저장소](...)의 모델을 그대로 포함하였다. 테스트 영상은 ... 바로 실행할 수 있다.
-
-## 5. 실행 방법
-
 학습된 모델(`models/best.pt`)은 [원본 저장소](https://github.com/snehilsanyal/Construction-Site-Safety-PPE-Detection)의 모델을 그대로 포함하였다. 테스트 영상은 저장소에 포함하지 않았으므로, 아래 "테스트 영상 출처"의 각 저장소에서 받아 `source_files/`와 `eval_videos/`에 넣는다. 웹캠(`--video 0`)으로는 영상 없이 바로 실행할 수 있다.
 
 ## 5. 실행 방법
@@ -111,7 +103,7 @@ python run_demo.py
 직접 실행하려면 다음 명령어를 사용한다.
 
 ```bash
-python ppe_monitor.py --show
+python ppe_monitor.py --video 0 --show
 python ppe_monitor.py --video source_files/hardhat.mp4 --show
 python ppe_monitor.py --video source_files/hardhat.mp4 --view both
 ```
@@ -135,6 +127,7 @@ python evaluate_metrics.py
 | `run_demo.py` | 영상 선택 및 자동 실행 |
 | `evaluate_metrics.py` | 성능 평가, 혼동행렬, Ablation 실험 |
 | `requirements.txt` | 필요한 라이브러리 목록 |
+| `models/best.pt` | 원본 프로젝트의 학습된 YOLOv8n 모델 (변경 없음) |
 | `report_images/` | 개선 전후 비교 화면, 평가 그래프 |
 
 ## 7. 테스트 영상 출처
